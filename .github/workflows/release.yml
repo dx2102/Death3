@@ -159,8 +159,8 @@ jobs:
 
   build-linux:
     needs: meta
-    # 22.04 has an older glibc than 24.04, so the build also runs on older distros
-    runs-on: ubuntu-22.04
+    # the SDL3 in nest-libs needs glibc 2.38 or newer (it calls strlcat), so not 22.04
+    runs-on: ubuntu-24.04
     env:
       NAME: death-linux-${{ needs.meta.outputs.tag }}
     steps:
