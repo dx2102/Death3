@@ -174,7 +174,7 @@ jobs:
       - name: Build and package
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libgl-dev xvfb xdotool libgl1-mesa-dri > /dev/null
+          sudo apt-get install -y -qq libgl-dev xvfb imagemagick libgl1-mesa-dri > /dev/null
           rm -rf objs
           curl -fL "$NEST_LIBS/nest-libs-linux-v0.15.tar.gz" | tar xz -C ..
           if [ ! -d ink/lib-linux ]; then
@@ -191,8 +191,8 @@ jobs:
           if grep -q '"dist/' *.cpp; then mkdir "$NAME" && mv dist "$NAME/dist"; else mv dist "$NAME"; fi
           tar czf "$NAME.tar.gz" "$NAME"
 
-      # Run the game on a virtual screen with software OpenGL. After 14 seconds (the GP26
-      # intro takes 10) press the game's own screenshot key: no screenshot means it did not draw.
+      # Run the game on a virtual screen with software OpenGL and grab the whole screen after
+      # 14 seconds (the GP26 intro takes 10). A black screenshot means the game did not draw.
       - name: Smoke test
         run: |
           cd "$(dirname "$(find "$NAME" -name game -type f | head -1)")"
@@ -200,15 +200,19 @@ jobs:
           ./game > smoke-out.txt 2>&1 &
           pid=$!
           sleep 14
-          xdotool search --sync --name Death windowfocus key Print
-          sleep 3
+          import -window root screen.png
           kill $pid
+          wait $pid
           EOF
           SDL_AUDIO_DRIVER=dummy timeout 60 xvfb-run -a -s "-screen 0 1280x720x24" bash ../smoke.sh || true
           cat smoke-out.txt
-          mkdir -p "$GITHUB_WORKSPACE/smoke" && mv screenshot.png smoke-out.txt "$GITHUB_WORKSPACE/smoke/"
+          mkdir -p "$GITHUB_WORKSPACE/smoke" && mv screen.png smoke-out.txt "$GITHUB_WORKSPACE/smoke/"
+          mean=$(convert "$GITHUB_WORKSPACE/smoke/screen.png" -format '%[fx:mean]' info:)
+          echo "average brightness of the screen: $mean"
+          awk "BEGIN { exit !($mean > 0.02) }" || { echo "the screen is black, the game did not draw"; exit 1; }
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: linux-smoke-test
           path: smoke
