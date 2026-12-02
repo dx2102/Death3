@@ -276,7 +276,7 @@ jobs:
           cd ~\\Downloads; curl.exe -fLO $base/death-windows-$TAG.zip; tar -xf death-windows-$TAG.zip; cd death-windows-$TAG; $winexe
           \`\`\`
 
-          **Linux** (x86-64):
+          **Linux** (x86-64, Ubuntu 24.04 or another distro with glibc 2.38 or newer):
 
           \`\`\`
           cd ~/Downloads && curl -fLO $base/death-linux-$TAG.tar.gz && tar xzf death-linux-$TAG.tar.gz && cd death-linux-$TAG && $exe
