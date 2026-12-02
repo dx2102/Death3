@@ -7,7 +7,7 @@ To make a new one, open https://github.com/dx2102/Death3/actions/workflows/relea
 
 | Branch | Built (Pittsburgh time) | Download |
 |---|---|---|
-| dx2102/Death2 main | 2026-12-01 22:56:56 | [release](https://github.com/dx2102/Death3/releases/tag/v20261201.225656.0) |
+| dx2102/Death2 main | 2026-12-02 02:07:31 | [release](https://github.com/dx2102/Death3/releases/tag/v20261202.20731.0) |
 | game2 | 2026-11-24 13:25:59 | [release](https://github.com/dx2102/Death3/releases/tag/v20261124.132559.0) |
 | dx2102/Death2 Game1 | 2026-11-24 03:23:58 | [release](https://github.com/dx2102/Death3/releases/tag/v20261124.32358.0) |
 | soul-capture | 2026-11-20 15:18:33 | [release](https://github.com/dx2102/Death3/releases/tag/v20261120.151833.0) |
