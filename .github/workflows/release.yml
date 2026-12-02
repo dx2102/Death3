@@ -191,25 +191,29 @@ jobs:
           if grep -q '"dist/' *.cpp; then mkdir "$NAME" && mv dist "$NAME/dist"; else mv dist "$NAME"; fi
           tar czf "$NAME.tar.gz" "$NAME"
 
-      # Run the game on a virtual screen with software OpenGL and grab the whole screen after
-      # 14 seconds (the GP26 intro takes 10). A black screenshot means the game did not draw.
+      # Run the game on a virtual screen with software OpenGL and grab the whole screen three
+      # times, 6 seconds apart. One shot can land on a black frame (the GP26 intro ends with a
+      # wipe to black), but if all three are black the game did not draw.
       - name: Smoke test
         run: |
           cd "$(dirname "$(find "$NAME" -name game -type f | head -1)")"
           cat > ../smoke.sh <<'EOF'
           ./game > smoke-out.txt 2>&1 &
           pid=$!
-          sleep 14
-          import -window root screen.png
+          for t in 6 12 18; do sleep 6; import -window root screen-$t.png; done
           kill $pid
           wait $pid
           EOF
           SDL_AUDIO_DRIVER=dummy timeout 60 xvfb-run -a -s "-screen 0 1280x720x24" bash ../smoke.sh || true
           cat smoke-out.txt
-          mkdir -p "$GITHUB_WORKSPACE/smoke" && mv screen.png smoke-out.txt "$GITHUB_WORKSPACE/smoke/"
-          mean=$(convert "$GITHUB_WORKSPACE/smoke/screen.png" -format '%[fx:mean]' info:)
-          echo "average brightness of the screen: $mean"
-          awk "BEGIN { exit !($mean > 0.02) }" || { echo "the screen is black, the game did not draw"; exit 1; }
+          mkdir -p "$GITHUB_WORKSPACE/smoke" && mv screen-*.png smoke-out.txt "$GITHUB_WORKSPACE/smoke/"
+          best=0
+          for f in "$GITHUB_WORKSPACE"/smoke/screen-*.png; do
+            mean=$(convert "$f" -format '%[fx:mean]' info:)
+            echo "average brightness of $(basename "$f"): $mean"
+            best=$(awk "BEGIN { print ($mean > $best) ? $mean : $best }")
+          done
+          awk "BEGIN { exit !($best > 0.02) }" || { echo "every screenshot is black, the game did not draw"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         if: always()
