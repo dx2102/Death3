@@ -169,8 +169,10 @@ jobs:
           repository: ${{ env.SOURCE_REPO }}
           ref: ${{ needs.meta.outputs.sha }}
 
-      # the game repo only has ink libraries for macOS and Windows, so build the same
-      # inkcpp version (0.1.12) for linux into ink/lib-linux, where Maekfile.js looks for it
+      # the game repo only has ink libraries for macOS and Windows, so build the same inkcpp code
+      # for linux into ink/lib-linux, where Maekfile.js looks for it. That code is commit d38608d
+      # (Sep 20 2026), not the v0.1.12 release: the game compiles against ink/include, and v0.1.12
+      # has a different runner class, so dialogue crashed. The loop below checks the headers match.
       - name: Build and package
         run: |
           sudo apt-get update -qq
@@ -178,7 +180,15 @@ jobs:
           rm -rf objs
           curl -fL "$NEST_LIBS/nest-libs-linux-v0.15.tar.gz" | tar xz -C ..
           if [ ! -d ink/lib-linux ]; then
-            git clone -q --depth 1 -b v0.1.12 https://github.com/JBenda/inkcpp.git ../inkcpp
+            git init -q ../inkcpp
+            git -C ../inkcpp fetch -q --depth 1 https://github.com/JBenda/inkcpp.git d38608dffe50de8b6c954419647a5185044fbeee
+            git -C ../inkcpp checkout -q FETCH_HEAD
+            for f in ink/include/*.h; do
+              h=$(basename "$f"); src=../inkcpp/inkcpp/include/$h
+              [ -f "$src" ] || src=../inkcpp/shared/public/$h
+              cmp -s "$f" "$src" || { echo "ink/include/$h differs from the inkcpp being built"; exit 1; }
+            done
+            echo "ink/include matches inkcpp d38608d"
             cmake -S ../inkcpp -B ../inkcpp-build -DCMAKE_BUILD_TYPE=Release > /dev/null
             cmake --build ../inkcpp-build -j4 --target inkcpp inkcpp_compiler > /dev/null
             mkdir -p ink/lib-linux
